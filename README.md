@@ -59,6 +59,10 @@ REBUILD Environment when there is change in docker compose files
 
 docker-compose -f spark-compose.yml up -d --build --force-recreate
 
+To truly "pull" the newest version from the internet and bypass your local cache. 
+run below commands
+docker-compose -f spark-compose.yml build --pull
+docker-compose -f spark-compose.yml up -d --force-recreate
 ######################################################
 
 ## pyspark Code Send data to local lakshouse ##

@@ -1,9 +1,15 @@
-FROM jupyter/pyspark-notebook:spark-3.5.0
-
+#ORIGINAL FROM jupyter/pyspark-notebook:spark-3.5.0
+FROM jupyter/pyspark-notebook:latest
 USER root
 
-# 1. Install Delta Lake Python library
+#ORIGINAL 1. Install Delta Lake Python library
 RUN pip install --no-cache-dir delta-spark==3.2.0
+
+
+# This line specifically forces the UI to upgrade to the latest stable version
+RUN pip install --no-cache-dir --upgrade jupyterlab notebook delta-spark==3.2.0
+
+
 
 # 2. Add Delta and S3/MinIO JARs
 ADD https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/3.1.0/delta-spark_2.12-3.1.0.jar /usr/local/spark/jars/
