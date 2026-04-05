@@ -1,6 +1,12 @@
 # 🚀 Laptop : Distributed Spark & Delta Lakehouse on MinIO (Macbook M1/ARM64)
 
-This project establishes a high-performance distributed Spark cluster using Docker.
+This project establishes a  distributed Spark cluster using Docker on Laptop.
+
+I tried to replicate  a mini databricks kind of core functionalities
+The project spins up a jupyter-notebook with spark python and sql editor , 
+A container each for spark master and  worker +  minio container for 
+similating aws S3 esque storage 
+
 It is specifically optimized for **Apple Silicon (M1/M2/M3)** and uses **Delta Lake** 
 for ACID transactions and **MinIO** as the S3-compatible storage layer.
 
@@ -8,7 +14,7 @@ for ACID transactions and **MinIO** as the S3-compatible storage layer.
 ```text
 .
 ├── build/
-│   ├── delta-jupyter.Dockerfile  # Unified image for Driver, Master, & Worker
+│   ├── delta-pyspark-jupyter.Dockerfile  # Unified image for Driver, Master, & Worker
 │   └── spark-defaults.conf       # System-level Spark/Hadoop configurations
 ├── notebooks/                    # Persistent storage for .ipynb files
 ├── spark-compose.yml             # Spark Cluster Orchestration (Master/Worker)
@@ -16,20 +22,7 @@ for ACID transactions and **MinIO** as the S3-compatible storage layer.
 
 ************************************************************************************************************
 Prerequisite : INSTALL Docker Desktop on Macbook Apple silicon
-
-We are going to spin up spark cluster with 1 master , 1 worker , 
-1 jupyter notebook engine with lakehouse 
-and 1 minio engine to simulate aws s3 and send data as if it were a real cluster.
-
 ***************************************************************************************************************
-
-
-Permission Synchronization: JARs are explicitly set to chmod 644 in the Dockerfile. 
-This prevents the "Silent Failure" where a Worker cannot read the AWS SDK because 
-it is owned by root.
-
-Architecture Alignment: Using a single Dockerfile for Master, Worker, and Jupyter ensures the 
-Java Classpath is identical across the entire cluster, preventing "Brain-Split" errors.
 
 ######################################################
 
