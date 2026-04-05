@@ -29,7 +29,8 @@ services:
   spark-master:
     build:
       context: ./build
-      dockerfile: delta-jupyter.Dockerfile
+      #dockerfile: delta-jupyter.Dockerfile
+      dockerfile: delta-pyspark-jupyter-sql.Dockerfile
     container_name: spark-master
     networks:
       - data-exchange
@@ -52,7 +53,8 @@ services:
   spark-worker:
     build:
       context: ./build
-      dockerfile: delta-jupyter.Dockerfile
+      #dockerfile: delta-jupyter.Dockerfile
+      dockerfile: delta-pyspark-jupyter-sql.Dockerfile
     container_name: spark-worker-1
     networks:
       - data-exchange
