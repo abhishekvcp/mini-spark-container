@@ -76,9 +76,12 @@ spark.range(10).write.format("delta").mode("overwrite").save("s3a://lakehouse/my
 
 ######################################################
 
+---
 
+## Tests (`tests/`)
 
+```bash
+tests/run_tests.sh static   # fast checks on the files
+```
 
-
-
-
+The test cases and their pass criteria are listed in [tests/README.md](tests/README.md). CI runs the same suite on every push and pull request (`.github/workflows/ci.yml`).
