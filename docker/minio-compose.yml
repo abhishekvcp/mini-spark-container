@@ -1,9 +1,14 @@
-version: '3.8'
+# STORAGE TIER: MinIO (S3-compatible object store).
+# Start this first: it creates the shared "data-exchange" network used by Spark.
+name: lakehouse-storage
 
 networks:
   data-exchange:
     driver: bridge
     name: data-exchange
+
+volumes:
+  minio-data:            # keeps bucket contents across "down" / restarts
 
 services:
   minio:
@@ -12,13 +17,16 @@ services:
     networks:
       - data-exchange
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9000:9000"      # S3 API
+      - "9001:9001"      # web console
     environment:
       - MINIO_ROOT_USER=admin
       - MINIO_ROOT_PASSWORD=password
     command: server /data --console-address ":9001"
+    volumes:
+      - minio-data:/data
 
+  # One-shot helper: waits for MinIO, creates the "lakehouse" bucket, exits.
   createbuckets:
     image: minio/mc
     depends_on:
@@ -30,7 +38,6 @@ services:
       until (/usr/bin/mc alias set local http://minio:9000 admin password) do
         echo 'Waiting for MinIO...' && sleep 2;
       done;
-      /usr/bin/mc mb local/lakehouse;
+      /usr/bin/mc mb --ignore-existing local/lakehouse;
       exit 0;
       "
-

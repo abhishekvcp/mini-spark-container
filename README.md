@@ -1,80 +1,92 @@
-# 🚀 Laptop : Distributed Spark & Delta Lakehouse on MinIO (Macbook M1/ARM64)
+# Mini Lakehouse on a Laptop: Spark + Delta Lake + MinIO (Apple Silicon)
 
-This project establishes a  distributed Spark cluster using Docker on Laptop.
+A small, Databricks-style data platform that runs entirely in Docker on a MacBook (M1/M2/M3).
 
-I tried to replicate  a mini databricks kind of core functionalities
-The project spins up a jupyter-notebook with spark python and sql editor , 
-A container each for spark master and  worker +  minio container for 
-similating aws S3 esque storage 
-
-It is specifically optimized for **Apple Silicon (M1/M2/M3)** and uses **Delta Lake** 
-for ACID transactions and **MinIO** as the S3-compatible storage layer.
-
-## 📂 Project Structure
-```text
-.
-├── build/
-│   ├── delta-pyspark-jupyter.Dockerfile  # Unified image for Driver, Master, & Worker
-│   └── spark-defaults.conf       # System-level Spark/Hadoop configurations
-├── notebooks/                    # Persistent storage for .ipynb files
-├── spark-compose.yml             # Spark Cluster Orchestration (Master/Worker)
-└── minio-compose.yml             # Storage & Bucket Auto-creation
-
-************************************************************************************************************
-Prerequisite : INSTALL Docker Desktop on Macbook Apple silicon
-***************************************************************************************************************
-
-######################################################
-
-STARTING THE Environment
-
-docker-compose -f minio-compose.yml up -d
-
-docker-compose -f spark-compose.yml up -d
-
-jupyter -> http://localhost:8888  (token = password)
-minio - > http://localhost:9001  (admin password)
-Spark - > http://localhost:8080/ 
+A Spark cluster (1 master + 1 worker) and a Jupyter notebook where you write PySpark / SQL. Tables are saved as **Delta Lake** tables to MinIO, a local S3-compatible object store, in one bucket called `lakehouse`.
 
 
-######################################################
+---
 
-STOPPING THE Environment
+## Prerequisites
 
-docker-compose -f spark-compose.yml down && docker-compose -f minio-compose.yml down
+- **Docker Desktop** for Mac (Apple silicon), running
+- About **8 GB RAM** for Docker (Docker Desktop → Settings → Resources)
+- First build downloads ~3 GB of images, so allow 5–10 minutes
 
-# clean the unused images from the environment
-docker image prune -f
+---
 
-######################################################
+## Quick start
 
-REBUILD Environment when there is change in docker compose files
+```bash
+cd "<path-to>/mini-spark-container/docker/management_scripts"
+./start_all.sh
+```
 
-docker-compose -f spark-compose.yml up -d --build --force-recreate
+This starts MinIO, then Spark + Jupyter. When it finishes:
 
-To truly "pull" the newest version from the internet and bypass your local cache. 
-run below commands
-docker-compose -f spark-compose.yml build --pull
-docker-compose -f spark-compose.yml up -d --force-recreate
-######################################################
+| Service | URL | Login |
+|---|---|---|
+| Jupyter (write Spark code here) | http://localhost:8888 | token `password` |
+| Spark master UI | http://localhost:8080 | – |
+| Spark job UI (while a job runs) | http://localhost:4040 | – |
+| MinIO console (browse files) | http://localhost:9001 | `admin` / `password` |
 
-## pyspark Code Send data to local lakshouse ##
+Stop everything:
 
+```bash
+./stop_all.sh
+```
+
+Your MinIO data is kept on a Docker volume (`minio-data`), so it survives a stop/start.
+
+---
+
+## Using Spark (Jupyter)
+
+1. Open http://localhost:8888 (token `password`). The whole project folder is mounted as `work1`.
+2. Open `notebooks/1-text-pyspark-minio.ipynb` and run the first cell. It creates a Spark session on the cluster, writes a Delta table to `s3a://lakehouse/victory_table`, and reads it back.
+3. Open `notebooks/SQL-notebook.ipynb` and run it top to bottom to query the same table with `%%sql` cells.
+
+Minimal code for a new notebook:
+
+```python
 from pyspark.sql import SparkSession
-from delta import *
+from delta import configure_spark_with_delta_pip
 
-builder = SparkSession.builder \
-    .appName("Lakehouse-Test") \
-    .master("spark://spark-master:7077") \
-    .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension") \
-    .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog")
-
+builder = (SparkSession.builder
+    .appName("my-notebook")
+    .master("spark://heavy-spark-master-service:7077")
+    .config("spark.sql.extensions", "io.delta.sql.DeltaSparkSessionExtension")
+    .config("spark.sql.catalog.spark_catalog", "org.apache.spark.sql.delta.catalog.DeltaCatalog"))
 spark = configure_spark_with_delta_pip(builder).getOrCreate()
 
-# Write a Delta Table
+# write
 spark.range(10).write.format("delta").mode("overwrite").save("s3a://lakehouse/my_table")
 
-######################################################
+# SQL
+spark.sql("SELECT COUNT(*) FROM delta.`s3a://lakehouse/my_table`").show()
+```
+
+Notes:
+- Always set `.master("spark://heavy-spark-master-service:7077")`, or Spark runs locally inside Jupyter instead of on the cluster.
+- The MinIO endpoint and keys are already set in `docker/build/spark-defaults.conf`, so notebooks don't need S3 settings.
+- Use backticks around paths in SQL: ``delta.`s3a://lakehouse/my_table` ``.
+- Temp views (`createOrReplaceTempView`) exist only in the notebook that created them.
+
+---
+
+## Scripts (`docker/management_scripts/`)
+
+All scripts work from any folder.
+
+| Script | What it does |
+|---|---|
+| `start_all.sh` / `stop_all.sh` | Start or stop everything in the right order |
+| `start_minio.sh`, `start_spark.sh` | Start one tier (MinIO must be first: it owns the network) |
+| `stop_spark.sh`, `stop_minio.sh` | Stop one tier |
+| `rebuild_spark.sh` | Rebuild the Spark image after editing its Dockerfile, then restart |
+| `rebuild_minio.sh` | Pull the latest MinIO images and restart |
+| `cleanup.sh` | Asks first, then deletes **this project's** containers, images and data (the MinIO bucket) |
 
 ---
 
@@ -85,3 +97,44 @@ tests/run_tests.sh static   # fast checks on the files
 ```
 
 The test cases and their pass criteria are listed in [tests/README.md](tests/README.md). CI runs the same suite on every push and pull request (`.github/workflows/ci.yml`).
+
+---
+
+## Project layout
+
+```
+mini-spark-container/
+├── notebooks/                             # Jupyter notebooks
+│   ├── 1-text-pyspark-minio.ipynb         # Spark writes/reads Delta on MinIO
+│   └── SQL-notebook.ipynb                 # %%sql queries
+├── docker/
+│   ├── minio-compose.yml                  # storage tier + network (project: lakehouse-storage)
+│   ├── spark-jupi-compose.yml             # compute tier  (project: lakehouse-spark)
+│   ├── build/
+│   │   ├── delta-pyspark-jupyter-sql.Dockerfile  # Spark 3.5.0 + Delta 3.2.0 + JupySQL
+│   │   └── spark-defaults.conf            # MinIO endpoint/keys for Spark
+│   └── management_scripts/                # start/stop/rebuild scripts
+├── tests/                                 # pytest suite, see tests/README.md
+├── ARCHITECTURE.md
+└── README.md
+```
+
+## Versions
+
+| Component | Version |
+|---|---|
+| Spark | 3.5.0 (`jupyter/pyspark-notebook:spark-3.5.0`) |
+| Delta Lake (Spark) | 3.2.0 (pip package and jars match) |
+| deltalake (Python) | 0.25.5 |
+| MinIO | latest |
+
+---
+
+## Troubleshooting
+
+- **"network data-exchange not found"**: start MinIO first (`./start_minio.sh`), or use `./start_all.sh`.
+- **"container name already in use"**: leftovers from an older setup. `./start_all.sh` removes them automatically.
+- **Spark job hangs on "Initial job has not accepted any resources"**: the worker isn't registered. Check http://localhost:8080 shows 1 worker, then `./rebuild_spark.sh`.
+- **Logs from any container**: `docker logs -f <container-name>` (names: `minio-storage`, `heavy-jupyter-container`, `heavy-spark-master-container`, `heavy-spark-worker-container`).
+
+> Credentials here (`admin`/`password`) are for a local lab only. Don't expose these ports outside your laptop.

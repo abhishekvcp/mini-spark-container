@@ -1,7 +1,7 @@
 .ipynb_checkpoints/
 **/__pycache__/
 *.log
-docker/build/.DS_Store
+.DS_Store
 # test suite
 .venv-tests/
 .pytest_cache/

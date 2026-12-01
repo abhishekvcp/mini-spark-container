@@ -24,3 +24,4 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script |
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
+| `test_static_no_airflow.py` | No Airflow | no Airflow files or `dags/` tracked; no file mentions Airflow (except the old-container cleanup in `start_all.sh`) |

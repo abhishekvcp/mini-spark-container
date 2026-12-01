@@ -1,24 +1,14 @@
 #####################################################################
-
-Container Management: airflow-web is a container
-
-get the logs from airflow-standalone container
+# Handy Docker commands for this project
+# Containers: minio-storage, heavy-jupyter-container,
+#             heavy-spark-master-container, heavy-spark-worker-container
 
 ###############################################
 #GET LOGS OF CONTAINER
-docker logs airflow-stansalone
-
-
-#GET AIRFLOW VERSION
-check the airflow version with in the container
-docker exec -it  airflow-standalone airflow version
-
+docker logs -f heavy-jupyter-container
 
 ####################################################
 LOG IN TO CONTAINER BASH
 
 Open bash shell in container in interactive mode
-docker exec -it airflow-standalone bash
-
-
-
+docker exec -it heavy-jupyter-container bash
