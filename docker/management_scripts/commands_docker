@@ -1,6 +1,6 @@
 #####################################################################
 # Handy Docker commands for this project
-# Containers: minio-storage, heavy-jupyter-container,
+# Containers: s3-storage, heavy-jupyter-container,
 #             heavy-spark-master-container, heavy-spark-worker-container
 
 ###############################################
@@ -12,3 +12,7 @@ LOG IN TO CONTAINER BASH
 
 Open bash shell in container in interactive mode
 docker exec -it heavy-jupyter-container bash
+
+####################################################
+LIST BUCKET CONTENTS (S3 API via the AWS CLI image)
+docker run --rm --network data-exchange -e AWS_ACCESS_KEY_ID=admin -e AWS_SECRET_ACCESS_KEY=password amazon/aws-cli:2.39.7 --endpoint-url http://s3-storage:9000 s3 ls s3://lakehouse --recursive

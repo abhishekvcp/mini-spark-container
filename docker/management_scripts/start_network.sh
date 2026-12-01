@@ -3,5 +3,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-docker compose -f minio-compose.yml up -d
-echo "MinIO   -> http://localhost:9001  (admin / password)"
+docker compose -f network-compose.yml up -d
+echo "Network -> data-exchange"
