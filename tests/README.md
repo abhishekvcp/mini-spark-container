@@ -26,6 +26,9 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script |
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
+| `test_static_limits.py` | Spark limits | `spark.cores.max 1`, `spark.executor.cores 1`, `spark.executor.memory 1g`, `spark.driver.memory 1g` in `spark-defaults.conf` |
+| `test_static_limits.py` | Jupyter cap | `mem_limit: 2g` on the Jupyter service |
+| `test_static_limits.py` | No overrides | no notebook sets `spark.cores.max` |
 | `test_static_no_airflow.py` | No Airflow | no Airflow files or `dags/` tracked; no file mentions Airflow (except the old-container cleanup in `start_all.sh`) |
 | `test_static_notebooks.py` | Notebook set | exactly `01-spark-delta-s3`, `02-sql-jupysql`, `03-python-deltalake`, all listed in the README |
 | `test_static_notebooks.py` | Saved clean | no code cell has outputs or an execution count |
@@ -48,6 +51,8 @@ A change may be merged into `main` only when:
 | `test_infra.py` | Idempotent start | running `start_storage.sh` again exits 0 and the bucket is still there |
 | `test_infra.py` | Web UIs | Jupyter API, Spark master UI and RustFS console return HTTP 200 within 60 s |
 | `test_infra.py` | Spark cluster | exactly 1 ALIVE worker, master ALIVE, at least 2 cores offered |
+| `test_resources.py` | Container cap | Jupyter container memory limit is exactly 2 GiB |
+| `test_resources.py` | Per-session limits | two sessions run at the same time, each with exactly 1 core and 1024 MB; both released afterwards |
 
 ### e2e (`pytest -m e2e`)
 
