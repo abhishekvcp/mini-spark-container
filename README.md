@@ -80,6 +80,8 @@ Notes:
 - The storage endpoint and keys are already set in `docker/build/spark-defaults.conf`, so notebooks don't need S3 settings.
 - Use backticks around paths in SQL: ``delta.`s3a://lakehouse/my_table` ``.
 - Temp views (`createOrReplaceTempView`) exist only in the notebook that created them.
+- Resource limits apply to every notebook automatically (set in `docker/build/spark-defaults.conf`): **1 core and 1 GB on the worker, 1 GB for the driver**. The worker offers 4 cores / ~2.9 GB, so 2–3 notebooks can run at once. To give one notebook more, add e.g. `.config("spark.cores.max", "2")` to its builder. Call `spark.stop()` when done.
+- The Jupyter container is capped at **2 GB** (`mem_limit` in `docker/spark-jupi-compose.yml`). Going over it (e.g. a large `toPandas()`) kills the kernel; restart the kernel and work with less data.
 
 ---
 

@@ -36,6 +36,7 @@ All three containers use one image, `mini-spark-delta:spark3.5.0-delta3.2.0`.
 - **heavy-spark-master-container**: cluster manager, :7077 (cluster), :8080 (UI).
 - **heavy-spark-worker-container**: runs the tasks and writes to S3 storage.
 - `spark-defaults.conf`, built into the image, points `s3a://` at `http://s3-storage:9000`.
+- Resource limits, also in `spark-defaults.conf`: each notebook's Spark session gets 1 core and 1 GB on the worker plus a 1 GB driver, so 2–3 notebooks can share the worker. The Jupyter container has a hard 2 GB memory cap (`mem_limit`).
 
 ## Data layout in the `lakehouse` bucket
 | Path | Written by |
