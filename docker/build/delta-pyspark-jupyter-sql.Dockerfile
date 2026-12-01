@@ -12,10 +12,13 @@ USER root
 # 1. Python packages
 #    delta-spark : same version as the jars below
 #    deltalake   : Spark-free Delta reader/writer (Delta tables from plain Python)
+#    pyarrow     : pinned to a release that supports the base image's NumPy 1.x
+#                  (pyarrow 18+ needs NumPy 2 and breaks deltalake / pandas imports)
 #    jupysql     : %%sql cells in notebooks
 RUN pip install --no-cache-dir \
     delta-spark==${DELTA_VERSION} \
     deltalake==0.25.5 \
+    pyarrow==17.0.0 \
     jupysql \
     duckdb-engine \
     grpcio \
