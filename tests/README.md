@@ -26,6 +26,8 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script |
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
+| `test_static_dockerfile.py` | No remote ADD | the Dockerfile has no `ADD http(s)://` (those re-check Maven Central on every build) |
+| `test_static_dockerfile.py` | Pinned jar checksums | each of the 4 jars is downloaded in a cached `RUN` step with a pinned SHA-256, verified by `sha256sum -c` |
 | `test_static_limits.py` | Spark limits | `spark.cores.max 1`, `spark.executor.cores 1`, `spark.executor.memory 1g`, `spark.driver.memory 1g` in `spark-defaults.conf` |
 | `test_static_limits.py` | Jupyter cap | `mem_limit: 2g` on the Jupyter service |
 | `test_static_limits.py` | No overrides | no notebook sets `spark.cores.max` |
