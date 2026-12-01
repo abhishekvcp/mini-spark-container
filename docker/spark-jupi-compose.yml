@@ -6,19 +6,19 @@ networks:
 
 services:
   # 1. THE JUPYTER NODE (Driver)
-  jupyter:
+  heavy-jupyter-service:
     build:
       context: ./build
       #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
-    container_name: jupyter-abhi
+    container_name: heavy-jupyter-container
     networks:
       - data-exchange
     ports:
       - "8888:8888"
       - "4040:4040"
     volumes:
-      - ../notebooks:/home/jovyan/work1
+      - ../../mini-spark-container:/home/jovyan/work1
     environment:
       - SPARK_DIST_CLASSPATH=/usr/local/spark/jars/*
       - SPARK_EXTRA_CLASSPATH=/usr/local/spark/jars/*
@@ -26,18 +26,18 @@ services:
 
   # 2. THE MASTER NODE
   # We use the same image but call the Master class directly
-  spark-master:
+  heavy-spark-master-service:
     build:
       context: ./build
       #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
-    container_name: spark-master
+    container_name: heavy-spark-master-container
     networks:
       - data-exchange
     user: root
     command: >
       /usr/local/spark/bin/spark-class org.apache.spark.deploy.master.Master
-      --ip spark-master
+      --ip heavy-spark-master-service
       --port 7077
       --webui-port 8080
     environment:
@@ -50,22 +50,22 @@ services:
 
   # 3. THE WORKER NODE
   # We use the same image but call the Worker class directly
-  spark-worker:
+  heavy-spark-worker-service:
     build:
       context: ./build
       #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
-    container_name: spark-worker-1
+    container_name: heavy-spark-worker-container
     networks:
       - data-exchange
     user: root
     command: >
       /usr/local/spark/bin/spark-class org.apache.spark.deploy.worker.Worker
-      spark://spark-master:7077
+      spark://heavy-spark-master-service:7077
     environment:
       - SPARK_MODE=worker
-      - SPARK_MASTER_URL=spark://spark-master:7077
+      - SPARK_MASTER_URL=spark://heavy-spark-master-service:7077
       - SPARK_DIST_CLASSPATH=/usr/local/spark/jars/*
       - SPARK_EXTRA_CLASSPATH=/usr/local/spark/jars/*
     depends_on:
-      - spark-master
+      - heavy-spark-master-service

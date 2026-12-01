@@ -1,0 +1,24 @@
+#####################################################################
+
+Container Management: airflow-web is a container
+
+get the logs from airflow-standalone container
+
+###############################################
+#GET LOGS OF CONTAINER
+docker logs airflow-stansalone
+
+
+#GET AIRFLOW VERSION
+check the airflow version with in the container
+docker exec -it  airflow-standalone airflow version
+
+
+####################################################
+LOG IN TO CONTAINER BASH
+
+Open bash shell in container in interactive mode
+docker exec -it airflow-standalone bash
+
+
+
