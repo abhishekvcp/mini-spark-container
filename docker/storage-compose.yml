@@ -1,0 +1,53 @@
+# STORAGE TIER: RustFS (S3-compatible object store, Apache-2.0).
+# Replaces MinIO, whose community edition is archived.
+# Needs the network first: ./management_scripts/start_network.sh
+name: lakehouse-storage
+
+networks:
+  data-exchange:
+    external: true
+
+volumes:
+  s3-data:               # keeps bucket contents across "down" / restarts
+
+services:
+  s3-storage:
+    image: rustfs/rustfs:1.0.6
+    container_name: s3-storage
+    networks:
+      - data-exchange
+    ports:
+      - "9000:9000"      # S3 API
+      - "9001:9001"      # web console
+    environment:
+      - RUSTFS_ACCESS_KEY=admin
+      - RUSTFS_SECRET_KEY=password
+      - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_OBS_LOG_DIRECTORY=        # log to stdout, so "docker logs" works
+    volumes:
+      - s3-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot helper: waits for storage to be healthy, creates the "lakehouse" bucket, exits.
+  create-buckets:
+    image: amazon/aws-cli:2.39.7
+    container_name: s3-create-buckets
+    depends_on:
+      s3-storage:
+        condition: service_healthy
+    networks:
+      - data-exchange
+    environment:
+      - AWS_ACCESS_KEY_ID=admin
+      - AWS_SECRET_ACCESS_KEY=password
+      - AWS_DEFAULT_REGION=us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        aws --endpoint-url http://s3-storage:9000 s3api head-bucket --bucket lakehouse 2>/dev/null
+        || aws --endpoint-url http://s3-storage:9000 s3 mb s3://lakehouse
+    restart: "no"

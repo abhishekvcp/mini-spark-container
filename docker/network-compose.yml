@@ -1,0 +1,20 @@
+# NETWORK TIER: the shared "data-exchange" bridge network.
+# Start this first; storage and Spark join it as an external network.
+#
+# Compose only creates a network when a service uses it, so a tiny one-shot
+# container attaches to it and exits. The network stays until "down".
+name: lakehouse-network
+
+networks:
+  data-exchange:
+    driver: bridge
+    name: data-exchange
+
+services:
+  network-init:
+    image: busybox:1.37
+    container_name: lakehouse-network-init
+    networks:
+      - data-exchange
+    command: ["true"]
+    restart: "no"

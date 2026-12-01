@@ -22,13 +22,13 @@ RUN pip install --no-cache-dir \
     pandas \
     sqlparse
 
-# 2. Delta + S3A (MinIO) jars, on Spark's classpath in every container
+# 2. Delta + S3A (S3 storage) jars, on Spark's classpath in every container
 ADD https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/${DELTA_VERSION}/delta-spark_2.12-${DELTA_VERSION}.jar /usr/local/spark/jars/
 ADD https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar /usr/local/spark/jars/
 ADD https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar /usr/local/spark/jars/
 ADD https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/${AWS_SDK_VERSION}/aws-java-sdk-bundle-${AWS_SDK_VERSION}.jar /usr/local/spark/jars/
 
-# 3. Cluster-wide Spark config: MinIO endpoint, credentials, classpath
+# 3. Cluster-wide Spark config: S3 storage endpoint, credentials, classpath
 COPY spark-defaults.conf /usr/local/spark/conf/spark-defaults.conf
 
 # 4. Permissions: jars readable by everyone, Spark + home owned by the notebook user

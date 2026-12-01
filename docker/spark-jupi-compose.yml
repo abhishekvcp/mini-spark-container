@@ -1,5 +1,5 @@
 # COMPUTE TIER: Jupyter (Spark driver) + Spark master + 1 Spark worker.
-# Needs MinIO running first (it owns the data-exchange network).
+# Needs the network and storage running first: ./management_scripts/start_all.sh
 name: lakehouse-spark
 
 networks:
