@@ -1,9 +1,10 @@
-# Mini Lakehouse on a Laptop: Spark + Delta Lake + MinIO (Apple Silicon)
+# Mini Lakehouse on a Laptop: Spark + Delta Lake + S3 storage (Apple Silicon)
 
 A small, Databricks-style data platform that runs entirely in Docker on a MacBook (M1/M2/M3).
 
-A Spark cluster (1 master + 1 worker) and a Jupyter notebook where you write PySpark / SQL. Tables are saved as **Delta Lake** tables to MinIO, a local S3-compatible object store, in one bucket called `lakehouse`.
+A Spark cluster (1 master + 1 worker) and a Jupyter notebook where you write PySpark / SQL. Tables are saved as **Delta Lake** tables to a local S3-compatible object store, [RustFS](https://github.com/rustfs/rustfs), in one bucket called `lakehouse`.
 
+> **Why RustFS and not MinIO?** The MinIO community edition is archived (no more images or security fixes). RustFS is an Apache-2.0, S3-compatible drop-in: same ports (9000 API / 9001 console), same `admin` / `password` login, and Spark's `s3a://` and Python `deltalake` work unchanged.
 
 ---
 
@@ -22,14 +23,14 @@ cd "<path-to>/mini-spark-container/docker/management_scripts"
 ./start_all.sh
 ```
 
-This starts MinIO, then Spark + Jupyter. When it finishes:
+This starts the network, then storage (RustFS), then Spark + Jupyter. When it finishes:
 
 | Service | URL | Login |
 |---|---|---|
 | Jupyter (write Spark code here) | http://localhost:8888 | token `password` |
 | Spark master UI | http://localhost:8080 | – |
 | Spark job UI (while a job runs) | http://localhost:4040 | – |
-| MinIO console (browse files) | http://localhost:9001 | `admin` / `password` |
+| RustFS console (browse files) | http://localhost:9001/rustfs/console/ | `admin` / `password` |
 
 Stop everything:
 
@@ -37,7 +38,7 @@ Stop everything:
 ./stop_all.sh
 ```
 
-Your MinIO data is kept on a Docker volume (`minio-data`), so it survives a stop/start.
+Your bucket data is kept on a Docker volume (`s3-data`), so it survives a stop/start.
 
 ---
 
@@ -69,7 +70,7 @@ spark.sql("SELECT COUNT(*) FROM delta.`s3a://lakehouse/my_table`").show()
 
 Notes:
 - Always set `.master("spark://heavy-spark-master-service:7077")`, or Spark runs locally inside Jupyter instead of on the cluster.
-- The MinIO endpoint and keys are already set in `docker/build/spark-defaults.conf`, so notebooks don't need S3 settings.
+- The storage endpoint and keys are already set in `docker/build/spark-defaults.conf`, so notebooks don't need S3 settings.
 - Use backticks around paths in SQL: ``delta.`s3a://lakehouse/my_table` ``.
 - Temp views (`createOrReplaceTempView`) exist only in the notebook that created them.
 
@@ -82,18 +83,20 @@ All scripts work from any folder.
 | Script | What it does |
 |---|---|
 | `start_all.sh` / `stop_all.sh` | Start or stop everything in the right order |
-| `start_minio.sh`, `start_spark.sh` | Start one tier (MinIO must be first: it owns the network) |
-| `stop_spark.sh`, `stop_minio.sh` | Stop one tier |
+| `start_network.sh`, `start_storage.sh`, `start_spark.sh` | Start one tier (in this order) |
+| `stop_spark.sh`, `stop_storage.sh`, `stop_network.sh` | Stop one tier (in this order; the network can only go once nothing uses it) |
 | `rebuild_spark.sh` | Rebuild the Spark image after editing its Dockerfile, then restart |
-| `rebuild_minio.sh` | Pull the latest MinIO images and restart |
-| `cleanup.sh` | Asks first, then deletes **this project's** containers, images and data (the MinIO bucket) |
+| `rebuild_storage.sh` | Re-pull the pinned storage images and restart |
+| `cleanup.sh` | Asks first, then deletes **this project's** containers, images, network and data (the bucket) |
 
 ---
 
 ## Tests (`tests/`)
 
 ```bash
-tests/run_tests.sh static   # fast checks on the files
+tests/run_tests.sh static        # fast checks on the files, no Docker needed
+tests/run_tests.sh integration   # starts the stack, runs the live tests, then the restart test
+tests/run_tests.sh all           # both
 ```
 
 The test cases and their pass criteria are listed in [tests/README.md](tests/README.md). CI runs the same suite on every push and pull request (`.github/workflows/ci.yml`).
@@ -105,14 +108,15 @@ The test cases and their pass criteria are listed in [tests/README.md](tests/REA
 ```
 mini-spark-container/
 ├── notebooks/                             # Jupyter notebooks
-│   ├── 1-text-pyspark-minio.ipynb         # Spark writes/reads Delta on MinIO
+│   ├── 1-text-pyspark-minio.ipynb         # Spark writes/reads Delta on S3 storage
 │   └── SQL-notebook.ipynb                 # %%sql queries
 ├── docker/
-│   ├── minio-compose.yml                  # storage tier + network (project: lakehouse-storage)
+│   ├── network-compose.yml                # shared network (project: lakehouse-network)
+│   ├── storage-compose.yml                # storage tier, RustFS (project: lakehouse-storage)
 │   ├── spark-jupi-compose.yml             # compute tier  (project: lakehouse-spark)
 │   ├── build/
 │   │   ├── delta-pyspark-jupyter-sql.Dockerfile  # Spark 3.5.0 + Delta 3.2.0 + JupySQL
-│   │   └── spark-defaults.conf            # MinIO endpoint/keys for Spark
+│   │   └── spark-defaults.conf            # S3 storage endpoint/keys for Spark
 │   └── management_scripts/                # start/stop/rebuild scripts
 ├── tests/                                 # pytest suite, see tests/README.md
 ├── ARCHITECTURE.md
@@ -126,15 +130,16 @@ mini-spark-container/
 | Spark | 3.5.0 (`jupyter/pyspark-notebook:spark-3.5.0`) |
 | Delta Lake (Spark) | 3.2.0 (pip package and jars match) |
 | deltalake (Python) | 0.25.5 |
-| MinIO | latest |
+| RustFS | 1.0.6 |
+| AWS CLI (bucket setup) | 2.39.7 |
 
 ---
 
 ## Troubleshooting
 
-- **"network data-exchange not found"**: start MinIO first (`./start_minio.sh`), or use `./start_all.sh`.
-- **"container name already in use"**: leftovers from an older setup. `./start_all.sh` removes them automatically.
+- **"network data-exchange not found"**: start the network first (`./start_network.sh`), or use `./start_all.sh`.
+- **"container name already in use"** or **port 9000 already allocated**: leftovers from an older setup (e.g. the old `minio-storage` container). `./start_all.sh` removes them automatically.
 - **Spark job hangs on "Initial job has not accepted any resources"**: the worker isn't registered. Check http://localhost:8080 shows 1 worker, then `./rebuild_spark.sh`.
-- **Logs from any container**: `docker logs -f <container-name>` (names: `minio-storage`, `heavy-jupyter-container`, `heavy-spark-master-container`, `heavy-spark-worker-container`).
+- **Logs from any container**: `docker logs -f <container-name>` (names: `s3-storage`, `heavy-jupyter-container`, `heavy-spark-master-container`, `heavy-spark-worker-container`).
 
 > Credentials here (`admin`/`password`) are for a local lab only. Don't expose these ports outside your laptop.
