@@ -45,8 +45,15 @@ Your bucket data is kept on a Docker volume (`s3-data`), so it survives a stop/s
 ## Using Spark (Jupyter)
 
 1. Open http://localhost:8888 (token `password`). The whole project folder is mounted as `work1`.
-2. Open `notebooks/1-text-pyspark-minio.ipynb` and run the first cell. It creates a Spark session on the cluster, writes a Delta table to `s3a://lakehouse/victory_table`, and reads it back.
-3. Open `notebooks/SQL-notebook.ipynb` and run it top to bottom to query the same table with `%%sql` cells.
+2. Run the notebooks in order (each one top to bottom):
+
+| Notebook | Purpose |
+|---|---|
+| `01-spark-delta-s3.ipynb` | **Start here.** Spark session on the cluster; writes `s3a://lakehouse/victory_table`, queries it with SQL and a temp view, then shows Delta append, history and time travel. |
+| `02-sql-jupysql.ipynb` | The same table queried in `%%sql` cells (JupySQL), including `DESCRIBE HISTORY` and saving a result to a pandas variable. Needs 01. |
+| `03-python-deltalake.ipynb` | Delta Lake from plain Python with `deltalake` (no Spark): write, append, history, time travel, and reading the table Spark wrote in 01. |
+
+Each Spark notebook ends with `spark.stop()` to give its resources back.
 
 Minimal code for a new notebook:
 
@@ -108,8 +115,9 @@ The test cases and their pass criteria are listed in [tests/README.md](tests/REA
 ```
 mini-spark-container/
 ├── notebooks/                             # Jupyter notebooks
-│   ├── 1-text-pyspark-minio.ipynb         # Spark writes/reads Delta on S3 storage
-│   └── SQL-notebook.ipynb                 # %%sql queries
+│   ├── 01-spark-delta-s3.ipynb            # start here: Spark + Delta on S3 storage
+│   ├── 02-sql-jupysql.ipynb               # %%sql queries on the same table
+│   └── 03-python-deltalake.ipynb          # Delta with plain Python (no Spark)
 ├── docker/
 │   ├── network-compose.yml                # shared network (project: lakehouse-network)
 │   ├── storage-compose.yml                # storage tier, RustFS (project: lakehouse-storage)
@@ -139,7 +147,7 @@ mini-spark-container/
 
 - **"network data-exchange not found"**: start the network first (`./start_network.sh`), or use `./start_all.sh`.
 - **"container name already in use"** or **port 9000 already allocated**: leftovers from an older setup (e.g. the old `minio-storage` container). `./start_all.sh` removes them automatically.
-- **Spark job hangs on "Initial job has not accepted any resources"**: the worker isn't registered. Check http://localhost:8080 shows 1 worker, then `./rebuild_spark.sh`.
+- **Spark job hangs on "Initial job has not accepted any resources"**: either another notebook's session holds all the cores (check "Running Applications" at http://localhost:8080 and stop that session or its kernel), or the worker isn't registered (check it shows 1 worker, then `./rebuild_spark.sh`).
 - **Logs from any container**: `docker logs -f <container-name>` (names: `s3-storage`, `heavy-jupyter-container`, `heavy-spark-master-container`, `heavy-spark-worker-container`).
 
 > Credentials here (`admin`/`password`) are for a local lab only. Don't expose these ports outside your laptop.

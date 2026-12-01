@@ -27,6 +27,9 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
 | `test_static_no_airflow.py` | No Airflow | no Airflow files or `dags/` tracked; no file mentions Airflow (except the old-container cleanup in `start_all.sh`) |
+| `test_static_notebooks.py` | Notebook set | exactly `01-spark-delta-s3`, `02-sql-jupysql`, `03-python-deltalake`, all listed in the README |
+| `test_static_notebooks.py` | Saved clean | no code cell has outputs or an execution count |
+| `test_static_notebooks.py` | Purpose header | first cell is markdown starting `# 0N ` and contains **Purpose:** |
 | `test_static_storage.py` | Images pinned | every `image:` / `FROM` has an explicit version tag; none is `latest` |
 | `test_static_storage.py` | No MinIO | no MinIO image and no MinIO reference under `docker/` (except `start_all.sh` cleanup) |
 | `test_static_storage.py` | Network ownership | `network-compose.yml` owns `data-exchange`; storage and Spark join it as external |
@@ -45,6 +48,15 @@ A change may be merged into `main` only when:
 | `test_infra.py` | Idempotent start | running `start_storage.sh` again exits 0 and the bucket is still there |
 | `test_infra.py` | Web UIs | Jupyter API, Spark master UI and RustFS console return HTTP 200 within 60 s |
 | `test_infra.py` | Spark cluster | exactly 1 ALIVE worker, master ALIVE, at least 2 cores offered |
+
+### e2e (`pytest -m e2e`)
+
+| File | Test | Pass criteria |
+|---|---|---|
+| `test_notebooks_e2e.py` | 01 runs | no errors in 5 min; 10 rows written, 15 after append, time travel shows 10 |
+| `test_notebooks_e2e.py` | 02 runs | no errors; aggregation shows `created` 10 (ids 0–9) and `appended` 5 (ids 10–14) |
+| `test_notebooks_e2e.py` | 03 runs | no errors; 2 rows then 4 after append; reads Spark's table (10 created, 5 appended) |
+| `test_notebooks_e2e.py` | Sessions released | no Spark application left running afterwards |
 
 ### lifecycle (`pytest -m lifecycle`)
 

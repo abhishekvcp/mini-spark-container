@@ -5,3 +5,5 @@
 # test suite
 .venv-tests/
 .pytest_cache/
+# Spark's local warehouse folder, created next to the notebooks when they run
+notebooks/spark-warehouse/
