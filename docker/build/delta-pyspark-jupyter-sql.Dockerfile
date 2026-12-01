@@ -9,7 +9,28 @@ ARG AWS_SDK_VERSION=1.12.262
 
 USER root
 
-# 1. Python packages
+# 1. Delta + S3A (S3 storage) jars, on Spark's classpath in every container.
+#    Downloaded in one RUN step (not ADD <url>) so Docker caches the layer and
+#    rebuilds never contact Maven Central; ADD re-checks every URL on every build
+#    and gets rate-limited (HTTP 429). Each file is verified against a pinned
+#    SHA-256 (matches Maven Central's published SHA-1), so the checksums belong to
+#    the versions above: change both together.
+RUN set -eu; \
+    cd /usr/local/spark/jars; \
+    fetch() { \
+      curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$(basename "$1")" "https://repo1.maven.org/maven2/$1"; \
+      echo "$2  $(basename "$1")" | sha256sum -c -; \
+    }; \
+    fetch io/delta/delta-spark_2.12/${DELTA_VERSION}/delta-spark_2.12-${DELTA_VERSION}.jar \
+          51d473537d1bc10c81f48b03d8e2a6b604e1b421a70835ec12e917a4245a31d5; \
+    fetch io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar \
+          58aab63eba7736fea9e03eafb0dde6704a34a70f570c1a69ab8e4012c25a95d4; \
+    fetch org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar \
+          53f9ae03c681a30a50aa17524bd9790ab596b28481858e54efd989a826ed3a4a; \
+    fetch com/amazonaws/aws-java-sdk-bundle/${AWS_SDK_VERSION}/aws-java-sdk-bundle-${AWS_SDK_VERSION}.jar \
+          873fe7cf495126619997bec21c44de5d992544aea7e632fdc77adb1a0915bae5
+
+# 2. Python packages
 #    delta-spark : same version as the jars below
 #    deltalake   : Spark-free Delta reader/writer (Delta tables from plain Python)
 #    pyarrow     : pinned to a release that supports the base image's NumPy 1.x
@@ -24,12 +45,6 @@ RUN pip install --no-cache-dir \
     grpcio \
     pandas \
     sqlparse
-
-# 2. Delta + S3A (S3 storage) jars, on Spark's classpath in every container
-ADD https://repo1.maven.org/maven2/io/delta/delta-spark_2.12/${DELTA_VERSION}/delta-spark_2.12-${DELTA_VERSION}.jar /usr/local/spark/jars/
-ADD https://repo1.maven.org/maven2/io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar /usr/local/spark/jars/
-ADD https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar /usr/local/spark/jars/
-ADD https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/${AWS_SDK_VERSION}/aws-java-sdk-bundle-${AWS_SDK_VERSION}.jar /usr/local/spark/jars/
 
 # 3. Cluster-wide Spark config: S3 storage endpoint, credentials, classpath
 COPY spark-defaults.conf /usr/local/spark/conf/spark-defaults.conf
