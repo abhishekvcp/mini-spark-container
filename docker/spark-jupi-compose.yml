@@ -19,6 +19,9 @@ services:
     ports:
       - "8888:8888"
       - "4040:4040"
+    # Hard cap for the whole Jupyter container: Spark driver (1g, see spark-defaults.conf)
+    # plus pandas / deltalake work in the notebooks. Going over it kills the kernel.
+    mem_limit: 2g
     volumes:
       - ..:/home/jovyan/work1          # whole project folder
     environment:
