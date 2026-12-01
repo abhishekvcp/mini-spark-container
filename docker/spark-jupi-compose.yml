@@ -1,4 +1,6 @@
-version: '3.8'
+# COMPUTE TIER: Jupyter (Spark driver) + Spark master + 1 Spark worker.
+# Needs MinIO running first (it owns the data-exchange network).
+name: lakehouse-spark
 
 networks:
   data-exchange:
@@ -9,8 +11,8 @@ services:
   heavy-jupyter-service:
     build:
       context: ./build
-      #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
+    image: mini-spark-delta:spark3.5.0-delta3.2.0   # built once, shared by all 3
     container_name: heavy-jupyter-container
     networks:
       - data-exchange
@@ -18,19 +20,21 @@ services:
       - "8888:8888"
       - "4040:4040"
     volumes:
-      - ../../mini-spark-container:/home/jovyan/work1
+      - ..:/home/jovyan/work1          # whole project folder
     environment:
       - SPARK_DIST_CLASSPATH=/usr/local/spark/jars/*
       - SPARK_EXTRA_CLASSPATH=/usr/local/spark/jars/*
       - JUPYTER_TOKEN=password
+    depends_on:
+      - heavy-spark-master-service
 
   # 2. THE MASTER NODE
   # We use the same image but call the Master class directly
   heavy-spark-master-service:
     build:
       context: ./build
-      #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
+    image: mini-spark-delta:spark3.5.0-delta3.2.0   # built once, shared by all 3
     container_name: heavy-spark-master-container
     networks:
       - data-exchange
@@ -53,8 +57,8 @@ services:
   heavy-spark-worker-service:
     build:
       context: ./build
-      #dockerfile: delta-jupyter.Dockerfile
       dockerfile: delta-pyspark-jupyter-sql.Dockerfile
+    image: mini-spark-delta:spark3.5.0-delta3.2.0   # built once, shared by all 3
     container_name: heavy-spark-worker-container
     networks:
       - data-exchange
