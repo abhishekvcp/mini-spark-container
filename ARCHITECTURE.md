@@ -40,6 +40,7 @@ All three containers use one image, `mini-spark-delta:spark3.5.0-delta3.2.0`.
 ## Data layout in the `lakehouse` bucket
 | Path | Written by |
 |---|---|
-| `victory_table/`, `verified_production_table/`, … | `1-text-pyspark-minio.ipynb` (read by `SQL-notebook.ipynb`) |
+| `victory_table/` | `01-spark-delta-s3.ipynb` (read by 02 and 03) |
+| `light_delta_python/` | `03-python-deltalake.ipynb` |
 
 Every table is Delta format (Parquet files + `_delta_log`), so Spark and plain Python (`deltalake`) can each read what the other wrote.
