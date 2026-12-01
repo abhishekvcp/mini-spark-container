@@ -16,3 +16,25 @@ jobs:
           python-version: "3.11"
       - name: Run static tests
         run: tests/run_tests.sh static
+
+  integration:
+    name: Integration, notebooks and restart
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build, start and test the stack
+        run: tests/run_tests.sh integration
+      - name: Container logs on failure
+        if: failure()
+        run: |
+          for c in s3-storage heavy-jupyter-container heavy-spark-master-container heavy-spark-worker-container; do
+            echo "::group::$c"; docker logs --tail 200 "$c" || true; echo "::endgroup::"
+          done
+      - name: Stop the stack
+        if: always()
+        run: docker/management_scripts/stop_all.sh || true

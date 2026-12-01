@@ -3,7 +3,9 @@
 Run from the repository root (creates `.venv-tests/` with pytest on first use):
 
 ```bash
-tests/run_tests.sh static
+tests/run_tests.sh static        # no Docker stack needed
+tests/run_tests.sh integration   # starts the stack, then live, notebook and restart tests
+tests/run_tests.sh all           # both
 ```
 
 ## Merge gate
@@ -25,3 +27,27 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
 | `test_static_no_airflow.py` | No Airflow | no Airflow files or `dags/` tracked; no file mentions Airflow (except the old-container cleanup in `start_all.sh`) |
+| `test_static_storage.py` | Images pinned | every `image:` / `FROM` has an explicit version tag; none is `latest` |
+| `test_static_storage.py` | No MinIO | no MinIO image and no MinIO reference under `docker/` (except `start_all.sh` cleanup) |
+| `test_static_storage.py` | Network ownership | `network-compose.yml` owns `data-exchange`; storage and Spark join it as external |
+| `test_static_storage.py` | Spark endpoint | `spark-defaults.conf` points `s3a://` at `http://s3-storage:9000` |
+
+### integration (`pytest -m integration`)
+
+| File | Test | Pass criteria |
+|---|---|---|
+| `test_infra.py` | Network | `data-exchange` exists and belongs to compose project `lakehouse-network` |
+| `test_infra.py` | Storage health | `s3-storage` health status is `healthy` |
+| `test_infra.py` | Bucket | bucket `lakehouse` exists |
+| `test_infra.py` | S3 round trip | an object can be put, listed, read back byte-for-byte and deleted |
+| `test_infra.py` | Idempotent start | running `start_storage.sh` again exits 0 and the bucket is still there |
+| `test_infra.py` | Web UIs | Jupyter API, Spark master UI and RustFS console return HTTP 200 within 60 s |
+| `test_infra.py` | Spark cluster | exactly 1 ALIVE worker, master ALIVE, at least 2 cores offered |
+
+### lifecycle (`pytest -m lifecycle`)
+
+| File | Test | Pass criteria |
+|---|---|---|
+| `test_lifecycle.py` | Clean stop | `stop_all.sh` exits 0, no `lakehouse-*` containers remain, network removed |
+| `test_lifecycle.py` | Restart | `start_all.sh` exits 0 and Jupyter answers within 2 min |
+| `test_lifecycle.py` | Persistence | an object written before the stop reads back unchanged after the restart |
