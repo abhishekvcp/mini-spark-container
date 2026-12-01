@@ -1,67 +1,38 @@
-1. The Shared Network (The Foundation)
+# Architecture
 
-Network Name: data-exchange
+Two Docker Compose projects share one bridge network, `data-exchange`, so containers reach each other by name.
 
-Type: bridge (External to the Spark file, defined in the MinIO file).
+```
+                 ┌──────────────── data-exchange network ────────────────┐
+                 │                                                        │
+  Browser        │   COMPUTE (lakehouse-spark)                            │
+  :8888 ─────────┼─▶ heavy-jupyter-container (Spark driver)               │
+  :8080 ─────────┼─▶ heavy-spark-master-container ◀─ :7077                │
+                 │        │                                               │
+                 │        ▼                                               │
+                 │   heavy-spark-worker-container                         │
+                 │        │  s3a:// (hadoop-aws)                          │
+                 │        ▼                                               │
+                 │   STORAGE (lakehouse-storage):  minio-storage          │
+                 │                                 └─ bucket "lakehouse" ─┼── :9000 API / :9001 console
+                 └────────────────────────────────────────────────────────┘
+```
 
-Purpose: This is the "virtual wire" that allows a container named jupyter-abhi to ping a container named minio-storage without knowing its IP address.
+## Storage tier: `docker/minio-compose.yml`
+- **minio-storage**: S3-compatible object store. Data lives on the `minio-data` volume.
+- **createbuckets**: one-shot `mc` container that creates the `lakehouse` bucket, then exits.
+- Owns the `data-exchange` network, so it must start first.
 
-2. The Storage Tier (mini_compose.yaml)
+## Compute tier: `docker/spark-jupi-compose.yml`
+All three containers use one image, `mini-spark-delta:spark3.5.0-delta3.2.0`.
+- **heavy-jupyter-container**: Jupyter on :8888, also the Spark driver (job UI :4040).
+- **heavy-spark-master-container**: cluster manager, :7077 (cluster), :8080 (UI).
+- **heavy-spark-worker-container**: runs the tasks and writes to MinIO.
+- `spark-defaults.conf`, built into the image, points `s3a://` at `http://minio-storage:9000`.
 
-This tier provides the "Hard Drive" for your data lake.
+## Data layout in the `lakehouse` bucket
+| Path | Written by |
+|---|---|
+| `victory_table/`, `verified_production_table/`, … | `1-text-pyspark-minio.ipynb` (read by `SQL-notebook.ipynb`) |
 
-Service: minio
-
-Image: minio/minio
-
-Ports: 9000 (Data API), 9001 (Web Console).
-
-Role: The S3-compatible storage server.
-
-Service: createbuckets
-
-Image: minio/mc
-
-Role: A temporary "Setup" container. It runs, talks to minio:9000 over the network, creates the /lakehouse bucket, and then shuts down.
-
-3. The Compute Tier (spark-compose.yml)
-
-This tier provides the "Brain" that processes the data. All three services here use one single image built from your delta-pyspark-jupyter-sql.Dockerfile.
-
-Service: jupyter (The Driver)
-
-Port: 8888 (Your UI).
-
-Role: This is where you write code. It acts as the "Spark Driver," sending instructions to the Master.
-
-Service: spark-master (The Manager)
-
-Ports: 8080 (Web UI), 7077 (Cluster Port).
-
-Role: Decides which workers should handle which pieces of data.
-
-Service: spark-worker-1 (The Laborer)
-
-Role: Executes the actual Java/Python code. It connects to the Master at spark://spark-master:7077.
-
-4. The Data Flow (How it all connects)
-
-When you run a cell in Jupyter to save a Delta table:
-
-Jupyter sends the plan to Spark Master.
-
-Spark Master tells Spark Worker to write the data.
-
-Spark Worker looks at your spark-defaults.conf (which is baked into the image).
-
-The Worker uses the hadoop-aws.jar to open a connection to http://minio:9000.
-
-The data travels over the data-exchange network and lands in the lakehouse bucket.
-
-Summary of Ports & Access
-
-Component	Access via Browser (Mac)	Internal Network Name
-Jupyter	localhost:8888	jupyter
-Spark Master UI	localhost:8080	spark-master
-MinIO Console	localhost:9001	minio-storage
-MinIO S3 API	localhost:9000	minio
+Every table is Delta format (Parquet files + `_delta_log`).
