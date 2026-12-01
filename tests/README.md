@@ -36,6 +36,8 @@ A change may be merged into `main` only when:
 
 | File | Test | Pass criteria |
 |---|---|---|
+| `test_image.py` | Pinned packages | pyarrow 17.0.0, deltalake 0.25.5, delta-spark 3.2.0; NumPy 1.x |
+| `test_image.py` | Imports | `numpy`, `pyarrow`, `pandas`, `deltalake` import together in the Jupyter container |
 | `test_infra.py` | Network | `data-exchange` exists and belongs to compose project `lakehouse-network` |
 | `test_infra.py` | Storage health | `s3-storage` health status is `healthy` |
 | `test_infra.py` | Bucket | bucket `lakehouse` exists |
