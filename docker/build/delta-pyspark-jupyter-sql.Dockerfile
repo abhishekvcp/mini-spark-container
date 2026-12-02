@@ -35,11 +35,16 @@ RUN set -eu; \
 #    deltalake   : Spark-free Delta reader/writer (Delta tables from plain Python)
 #    pyarrow     : pinned to a release that supports the base image's NumPy 1.x
 #                  (pyarrow 18+ needs NumPy 2 and breaks deltalake / pandas imports)
+#    pyiceberg   : Iceberg tables via the RustFS REST catalog (notebook 04);
+#                  0.11.x is the newest line that still accepts pyarrow 17
+#    boto3       : signs PyIceberg's catalog requests (AWS SigV4)
 #    jupysql     : %%sql cells in notebooks
 RUN pip install --no-cache-dir \
     delta-spark==${DELTA_VERSION} \
     deltalake==0.25.5 \
     pyarrow==17.0.0 \
+    "pyiceberg[pyarrow]==0.11.1" \
+    boto3==1.44.3 \
     jupysql \
     duckdb-engine \
     grpcio \
