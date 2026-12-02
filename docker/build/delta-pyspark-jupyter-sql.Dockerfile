@@ -15,20 +15,16 @@ USER root
 #    and gets rate-limited (HTTP 429). Each file is verified against a pinned
 #    SHA-256 (matches Maven Central's published SHA-1), so the checksums belong to
 #    the versions above: change both together.
-RUN set -eu; \
-    cd /usr/local/spark/jars; \
-    fetch() { \
-      curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$(basename "$1")" "https://repo1.maven.org/maven2/$1"; \
-      echo "$2  $(basename "$1")" | sha256sum -c -; \
-    }; \
-    fetch io/delta/delta-spark_2.12/${DELTA_VERSION}/delta-spark_2.12-${DELTA_VERSION}.jar \
-          51d473537d1bc10c81f48b03d8e2a6b604e1b421a70835ec12e917a4245a31d5; \
-    fetch io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar \
-          58aab63eba7736fea9e03eafb0dde6704a34a70f570c1a69ab8e4012c25a95d4; \
-    fetch org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar \
-          53f9ae03c681a30a50aa17524bd9790ab596b28481858e54efd989a826ed3a4a; \
-    fetch com/amazonaws/aws-java-sdk-bundle/${AWS_SDK_VERSION}/aws-java-sdk-bundle-${AWS_SDK_VERSION}.jar \
-          873fe7cf495126619997bec21c44de5d992544aea7e632fdc77adb1a0915bae5
+#    fetch-jars.sh tries Maven Central first and falls back to Google's mirror of
+#    it when Maven Central refuses (CI runners share IPs and get rate-limited).
+COPY fetch-jars.sh /tmp/fetch-jars.sh
+RUN cd /usr/local/spark/jars && printf '%s\n' \
+      "io/delta/delta-spark_2.12/${DELTA_VERSION}/delta-spark_2.12-${DELTA_VERSION}.jar 51d473537d1bc10c81f48b03d8e2a6b604e1b421a70835ec12e917a4245a31d5" \
+      "io/delta/delta-storage/${DELTA_VERSION}/delta-storage-${DELTA_VERSION}.jar 58aab63eba7736fea9e03eafb0dde6704a34a70f570c1a69ab8e4012c25a95d4" \
+      "org/apache/hadoop/hadoop-aws/${HADOOP_AWS_VERSION}/hadoop-aws-${HADOOP_AWS_VERSION}.jar 53f9ae03c681a30a50aa17524bd9790ab596b28481858e54efd989a826ed3a4a" \
+      "com/amazonaws/aws-java-sdk-bundle/${AWS_SDK_VERSION}/aws-java-sdk-bundle-${AWS_SDK_VERSION}.jar 873fe7cf495126619997bec21c44de5d992544aea7e632fdc77adb1a0915bae5" \
+    | bash /tmp/fetch-jars.sh \
+    && rm /tmp/fetch-jars.sh
 
 # 2. Python packages
 #    delta-spark : same version as the jars below

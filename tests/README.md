@@ -23,11 +23,12 @@ A change may be merged into `main` only when:
 | File | Test | Pass criteria |
 |---|---|---|
 | `test_static_baseline.py` | Compose files valid | `docker compose config` succeeds for every `docker/*compose*.yml` |
-| `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script |
+| `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script, including `docker/build/*.sh` |
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
 | `test_static_dockerfile.py` | No remote ADD | the Dockerfile has no `ADD http(s)://` (those re-check Maven Central on every build) |
-| `test_static_dockerfile.py` | Pinned jar checksums | each of the 4 jars is downloaded in a cached `RUN` step with a pinned SHA-256, verified by `sha256sum -c` |
+| `test_static_dockerfile.py` | Pinned jar checksums | each of the 4 jars is listed for `fetch-jars.sh` in a cached `RUN` step with a pinned SHA-256, verified by `sha256sum -c` |
+| `test_static_dockerfile.py` | Fallback source | `fetch-jars.sh` tries Maven Central first, then Google's mirror of Maven Central |
 | `test_static_limits.py` | Spark limits | `spark.cores.max 1`, `spark.executor.cores 1`, `spark.executor.memory 1g`, `spark.driver.memory 1g` in `spark-defaults.conf` |
 | `test_static_limits.py` | Jupyter cap | `mem_limit: 2g` on the Jupyter service |
 | `test_static_limits.py` | No overrides | no notebook sets `spark.cores.max` |
@@ -46,6 +47,8 @@ A change may be merged into `main` only when:
 |---|---|---|
 | `test_image.py` | Pinned packages | pyarrow 17.0.0, deltalake 0.25.5, delta-spark 3.2.0, pyiceberg 0.11.1, boto3 1.44.3; NumPy 1.x |
 | `test_image.py` | Imports | `numpy`, `pyarrow`, `pandas`, `deltalake`, `pyiceberg`, `boto3` import together in the Jupyter container |
+| `test_fetch_jars.py` | Fallback works | with the first source unreachable, `fetch-jars.sh` gets the jar from the next source and keeps it |
+| `test_fetch_jars.py` | Checksum enforced | a wrong pinned SHA-256 is rejected from every source: exit non-zero, no file left behind |
 | `test_infra.py` | Network | `data-exchange` exists and belongs to compose project `lakehouse-network` |
 | `test_infra.py` | Storage health | `s3-storage` health status is `healthy` |
 | `test_infra.py` | Bucket | bucket `lakehouse` exists |
