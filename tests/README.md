@@ -32,7 +32,7 @@ A change may be merged into `main` only when:
 | `test_static_limits.py` | Jupyter cap | `mem_limit: 2g` on the Jupyter service |
 | `test_static_limits.py` | No overrides | no notebook sets `spark.cores.max` |
 | `test_static_no_airflow.py` | No Airflow | no Airflow files or `dags/` tracked; no file mentions Airflow (except the old-container cleanup in `start_all.sh`) |
-| `test_static_notebooks.py` | Notebook set | exactly `01-spark-delta-s3`, `02-sql-jupysql`, `03-python-deltalake`, all listed in the README |
+| `test_static_notebooks.py` | Notebook set | exactly `01-spark-delta-s3`, `02-sql-jupysql`, `03-python-deltalake`, `04-iceberg-table-bucket`, all listed in the README |
 | `test_static_notebooks.py` | Saved clean | no code cell has outputs or an execution count |
 | `test_static_notebooks.py` | Purpose header | first cell is markdown starting `# 0N ` and contains **Purpose:** |
 | `test_static_storage.py` | Images pinned | every `image:` / `FROM` has an explicit version tag; none is `latest` |
@@ -44,11 +44,12 @@ A change may be merged into `main` only when:
 
 | File | Test | Pass criteria |
 |---|---|---|
-| `test_image.py` | Pinned packages | pyarrow 17.0.0, deltalake 0.25.5, delta-spark 3.2.0; NumPy 1.x |
-| `test_image.py` | Imports | `numpy`, `pyarrow`, `pandas`, `deltalake` import together in the Jupyter container |
+| `test_image.py` | Pinned packages | pyarrow 17.0.0, deltalake 0.25.5, delta-spark 3.2.0, pyiceberg 0.11.1, boto3 1.44.3; NumPy 1.x |
+| `test_image.py` | Imports | `numpy`, `pyarrow`, `pandas`, `deltalake`, `pyiceberg`, `boto3` import together in the Jupyter container |
 | `test_infra.py` | Network | `data-exchange` exists and belongs to compose project `lakehouse-network` |
 | `test_infra.py` | Storage health | `s3-storage` health status is `healthy` |
 | `test_infra.py` | Bucket | bucket `lakehouse` exists |
+| `test_infra.py` | Table bucket | bucket `lakehouse-tables` exists and RustFS reports it `enabled` as an `iceberg-rest` table bucket |
 | `test_infra.py` | S3 round trip | an object can be put, listed, read back byte-for-byte and deleted |
 | `test_infra.py` | Idempotent start | running `start_storage.sh` again exits 0 and the bucket is still there |
 | `test_infra.py` | Web UIs | Jupyter API, Spark master UI and RustFS console return HTTP 200 within 60 s |
@@ -63,6 +64,7 @@ A change may be merged into `main` only when:
 | `test_notebooks_e2e.py` | 01 runs | no errors in 5 min; 10 rows written, 15 after append, time travel shows 10 |
 | `test_notebooks_e2e.py` | 02 runs | no errors; aggregation shows `created` 10 (ids 0–9) and `appended` 5 (ids 10–14) |
 | `test_notebooks_e2e.py` | 03 runs | no errors; 2 rows then 4 after append; reads Spark's table (10 created, 5 appended) |
+| `test_notebooks_e2e.py` | 04 runs | no errors; `school.courses` created in `lakehouse-tables`; 2 rows then 3; time travel to the first snapshot shows 2; table listed and loaded by name |
 | `test_notebooks_e2e.py` | Sessions released | no Spark application left running afterwards |
 
 ### lifecycle (`pytest -m lifecycle`)

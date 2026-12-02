@@ -1,4 +1,5 @@
 """Live checks of the running stack: network, storage, Spark, Jupyter."""
+import json
 import uuid
 
 import pytest
@@ -23,6 +24,17 @@ def test_storage_is_healthy():
 
 def test_bucket_exists():
     aws("s3api", "head-bucket", "--bucket", BUCKET)
+
+
+def test_table_bucket_is_enabled():
+    # PASS: lakehouse-tables exists and RustFS serves it as an Iceberg table bucket
+    aws("s3api", "head-bucket", "--bucket", "lakehouse-tables")
+    out = run(["curl", "-fsS", "-m", "10", "--aws-sigv4", "aws:amz:us-east-1:s3",
+               "--user", "admin:password",
+               "http://localhost:9000/iceberg/v1/buckets/lakehouse-tables"]).stdout
+    info = json.loads(out)
+    assert info["enabled"] is True
+    assert info["catalog-type"] == "iceberg-rest"
 
 
 def test_s3_put_get_list_delete():

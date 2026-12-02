@@ -2,7 +2,7 @@
 
 A small, Databricks-style data platform that runs entirely in Docker on a MacBook (M1/M2/M3).
 
-A Spark cluster (1 master + 1 worker) and a Jupyter notebook where you write PySpark / SQL. Tables are saved as **Delta Lake** tables to a local S3-compatible object store, [RustFS](https://github.com/rustfs/rustfs), in one bucket called `lakehouse`.
+A Spark cluster (1 master + 1 worker) and a Jupyter notebook where you write PySpark / SQL. Tables are saved as **Delta Lake** tables to a local S3-compatible object store, [RustFS](https://github.com/rustfs/rustfs), in one bucket called `lakehouse`. A second bucket, `lakehouse-tables`, is a RustFS *table bucket* with a built-in Iceberg REST catalog, for **Apache Iceberg** tables you look up by name.
 
 > **Why RustFS and not MinIO?** The MinIO community edition is archived (no more images or security fixes). RustFS is an Apache-2.0, S3-compatible drop-in: same ports (9000 API / 9001 console), same `admin` / `password` login, and Spark's `s3a://` and Python `deltalake` work unchanged.
 
@@ -52,6 +52,7 @@ Your bucket data is kept on a Docker volume (`s3-data`), so it survives a stop/s
 | `01-spark-delta-s3.ipynb` | **Start here.** Spark session on the cluster; writes `s3a://lakehouse/victory_table`, queries it with SQL and a temp view, then shows Delta append, history and time travel. |
 | `02-sql-jupysql.ipynb` | The same table queried in `%%sql` cells (JupySQL), including `DESCRIBE HISTORY` and saving a result to a pandas variable. Needs 01. |
 | `03-python-deltalake.ipynb` | Delta Lake from plain Python with `deltalake` (no Spark): write, append, history, time travel, and reading the table Spark wrote in 01. |
+| `04-iceberg-table-bucket.ipynb` | **Apache Iceberg** from plain Python with PyIceberg: creates `school.courses` by name in the `lakehouse-tables` table bucket, appends, shows snapshots and time travel, and compares Iceberg with Delta. Independent of 01–03. |
 
 Each Spark notebook ends with `spark.stop()` to give its resources back.
 
@@ -119,7 +120,8 @@ mini-spark-container/
 ├── notebooks/                             # Jupyter notebooks
 │   ├── 01-spark-delta-s3.ipynb            # start here: Spark + Delta on S3 storage
 │   ├── 02-sql-jupysql.ipynb               # %%sql queries on the same table
-│   └── 03-python-deltalake.ipynb          # Delta with plain Python (no Spark)
+│   ├── 03-python-deltalake.ipynb          # Delta with plain Python (no Spark)
+│   └── 04-iceberg-table-bucket.ipynb      # Iceberg tables by name, via the table bucket's catalog
 ├── docker/
 │   ├── network-compose.yml                # shared network (project: lakehouse-network)
 │   ├── storage-compose.yml                # storage tier, RustFS (project: lakehouse-storage)
@@ -140,6 +142,7 @@ mini-spark-container/
 | Spark | 3.5.0 (`jupyter/pyspark-notebook:spark-3.5.0`) |
 | Delta Lake (Spark) | 3.2.0 (pip package and jars match) |
 | deltalake (Python) | 0.25.5 |
+| PyIceberg | 0.11.1 |
 | RustFS | 1.0.6 |
 | AWS CLI (bucket setup) | 2.39.7 |
 

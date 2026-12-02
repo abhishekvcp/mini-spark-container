@@ -27,7 +27,8 @@ Start order: network → storage → compute (`start_all.sh` does this). Stop or
 
 ## Storage tier: `docker/storage-compose.yml`
 - **s3-storage**: RustFS, an S3-compatible object store (Apache-2.0), replacing the archived MinIO community edition. Data lives on the `s3-data` volume. Pinned to `rustfs/rustfs:1.0.6`.
-- **create-buckets**: one-shot `amazon/aws-cli` container that waits for storage to be healthy, creates the `lakehouse` bucket if missing, then exits.
+- **create-buckets**: one-shot `amazon/aws-cli` container that waits for storage to be healthy, creates the `lakehouse` and `lakehouse-tables` buckets if missing, turns `lakehouse-tables` into a table bucket (`PUT /iceberg/v1/buckets/lakehouse-tables`), then exits. Safe to re-run.
+- **Table bucket**: RustFS serves an Iceberg REST catalog for `lakehouse-tables` at `http://s3-storage:9000/iceberg/v1` (warehouse `lakehouse-tables`). Requests are signed like S3 requests (SigV4).
 - The container name `s3-storage` is engine-neutral: swapping RustFS for another S3 server only changes this file.
 
 ## Compute tier: `docker/spark-jupi-compose.yml`
@@ -45,3 +46,10 @@ All three containers use one image, `mini-spark-delta:spark3.5.0-delta3.2.0`.
 | `light_delta_python/` | `03-python-deltalake.ipynb` |
 
 Every table is Delta format (Parquet files + `_delta_log`), so Spark and plain Python (`deltalake`) can each read what the other wrote.
+
+## Tables in the `lakehouse-tables` table bucket
+| Table (by name) | Written by |
+|---|---|
+| `school.courses` | `04-iceberg-table-bucket.ipynb` (reset each run) |
+
+Iceberg format (Parquet files + metadata and snapshots), found through the catalog by name rather than by path.
