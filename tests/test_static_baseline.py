@@ -9,7 +9,8 @@ from conftest import DOCKER_DIR, REPO, SCRIPTS, run, tracked_files
 pytestmark = pytest.mark.static
 
 COMPOSE_FILES = sorted(p for p in DOCKER_DIR.glob("*compose*.yml"))
-SHELL_SCRIPTS = sorted(p for p in SCRIPTS.glob("*.sh")) + sorted(REPO.glob("tests/*.sh"))
+SHELL_SCRIPTS = (sorted(p for p in SCRIPTS.glob("*.sh")) + sorted(REPO.glob("tests/*.sh"))
+                 + sorted(DOCKER_DIR.glob("build/*.sh")))
 NOTEBOOKS = sorted(p for p in tracked_files() if p.suffix == ".ipynb")
 
 
