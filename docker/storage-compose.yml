@@ -32,7 +32,10 @@ services:
       timeout: 3s
       retries: 20
 
-  # One-shot helper: waits for storage to be healthy, creates the "lakehouse" bucket, exits.
+  # One-shot helper: waits for storage to be healthy, then (safe to re-run):
+  #  - creates the "lakehouse" bucket (Delta tables, used by notebooks 01-03)
+  #  - creates the "lakehouse-tables" bucket and turns it into a RustFS table bucket,
+  #    which serves an Iceberg REST catalog at /iceberg/v1 (used by notebook 04)
   create-buckets:
     image: amazon/aws-cli:2.39.7
     container_name: s3-create-buckets
@@ -48,6 +51,15 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >
-        aws --endpoint-url http://s3-storage:9000 s3api head-bucket --bucket lakehouse 2>/dev/null
-        || aws --endpoint-url http://s3-storage:9000 s3 mb s3://lakehouse
+        set -e;
+        for b in lakehouse lakehouse-tables; do
+        aws --endpoint-url http://s3-storage:9000 s3api head-bucket --bucket $$b 2>/dev/null
+        || aws --endpoint-url http://s3-storage:9000 s3 mb s3://$$b;
+        done;
+        curl -fsS -o /dev/null -X PUT
+        --aws-sigv4 "aws:amz:$$AWS_DEFAULT_REGION:s3"
+        --user "$$AWS_ACCESS_KEY_ID:$$AWS_SECRET_ACCESS_KEY"
+        -H "x-amz-content-sha256: UNSIGNED-PAYLOAD"
+        http://s3-storage:9000/iceberg/v1/buckets/lakehouse-tables;
+        echo "buckets ready: lakehouse, lakehouse-tables (table bucket)"
     restart: "no"
