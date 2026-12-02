@@ -7,7 +7,8 @@ from conftest import REPO, tracked_files
 
 pytestmark = pytest.mark.static
 
-EXPECTED = ["01-spark-delta-s3.ipynb", "02-sql-jupysql.ipynb", "03-python-deltalake.ipynb"]
+EXPECTED = ["01-spark-delta-s3.ipynb", "02-sql-jupysql.ipynb", "03-python-deltalake.ipynb",
+            "04-iceberg-table-bucket.ipynb"]
 
 
 def _notebooks():

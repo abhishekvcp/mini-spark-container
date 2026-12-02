@@ -53,6 +53,17 @@ def test_03_python_deltalake():
     assert re.search(r"appended\s+5", text) and re.search(r"created\s+10", text)
 
 
+def test_04_iceberg_table_bucket():
+    errors, text = execute("04-iceberg-table-bucket.ipynb")
+    assert errors == []
+    # PASS: table created by name, 2 rows then 3, time travel to the first snapshot shows 2
+    assert "Created school.courses at s3://lakehouse-tables/" in text
+    assert re.search(r"Wrote 2 rows in snapshot \d+", text)
+    assert re.search(r"First snapshot: 2 rows\s+->\s+latest: 3 rows", text)
+    assert "Tables in namespace school: ['courses']" in text
+    assert "Loaded by name: ('school', 'courses') with 3 rows" in text
+
+
 def test_sessions_released_after_notebooks():
     # PASS: every notebook stopped its Spark session
     wait_for(lambda: spark_master()["activeapps"] == [], timeout=60, what="no active Spark apps")
