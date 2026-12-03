@@ -64,6 +64,12 @@ def test_04_iceberg_table_bucket():
     assert "Loaded by name: ('school', 'courses') with 3 rows" in text
 
 
+def test_no_jars_downloaded_at_runtime():
+    # PASS: Spark started from the jars in the image; Ivy (spark.jars.packages) fetched nothing
+    res = docker_exec(JUPYTER, "sh", "-c", "ls ~/.ivy2/jars 2>/dev/null | wc -l", check=False)
+    assert res.stdout.strip() == "0", f"jars downloaded at runtime: {res.stdout}"
+
+
 def test_sessions_released_after_notebooks():
     # PASS: every notebook stopped its Spark session
     wait_for(lambda: spark_master()["activeapps"] == [], timeout=60, what="no active Spark apps")

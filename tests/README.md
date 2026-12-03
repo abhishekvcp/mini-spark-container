@@ -36,6 +36,7 @@ A change may be merged into `main` only when:
 | `test_static_notebooks.py` | Notebook set | exactly `01-spark-delta-s3`, `02-sql-jupysql`, `03-python-deltalake`, `04-iceberg-table-bucket`, all listed in the README |
 | `test_static_notebooks.py` | Saved clean | no code cell has outputs or an execution count |
 | `test_static_notebooks.py` | Purpose header | first cell is markdown starting `# 0N ` and contains **Purpose:** |
+| `test_static_notebooks.py` | No runtime downloads | no notebook, README or script uses `configure_spark_with_delta_pip` or `spark.jars.packages` (the jars are in the image) |
 | `test_static_storage.py` | Images pinned | every `image:` / `FROM` has an explicit version tag; none is `latest` |
 | `test_static_storage.py` | No MinIO | no MinIO image and no MinIO reference under `docker/` (except `start_all.sh` cleanup) |
 | `test_static_storage.py` | Network ownership | `network-compose.yml` owns `data-exchange`; storage and Spark join it as external |
@@ -68,6 +69,7 @@ A change may be merged into `main` only when:
 | `test_notebooks_e2e.py` | 02 runs | no errors; aggregation shows `created` 10 (ids 0–9) and `appended` 5 (ids 10–14) |
 | `test_notebooks_e2e.py` | 03 runs | no errors; 2 rows then 4 after append; reads Spark's table (10 created, 5 appended) |
 | `test_notebooks_e2e.py` | 04 runs | no errors; `school.courses` created in `lakehouse-tables`; 2 rows then 3; time travel to the first snapshot shows 2; table listed and loaded by name |
+| `test_notebooks_e2e.py` | Offline Spark start | after all notebooks ran, Spark's Ivy cache in Jupyter holds no jars: nothing was downloaded at session start |
 | `test_notebooks_e2e.py` | Sessions released | no Spark application left running afterwards |
 
 ### lifecycle (`pytest -m lifecycle`)

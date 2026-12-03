@@ -40,3 +40,12 @@ def test_readme_lists_every_notebook():
     readme = (REPO / "README.md").read_text()
     missing = [n for n in EXPECTED if n not in readme]
     assert missing == []
+
+
+def test_no_runtime_jar_downloads():
+    # PASS: nothing asks Spark to fetch jars at session start (they're in the image);
+    # configure_spark_with_delta_pip / spark.jars.packages download from Maven every time
+    offenders = [p.relative_to(REPO).as_posix() for p in tracked_files()
+                 if p.suffix in (".ipynb", ".md", ".py") and not p.relative_to(REPO).as_posix().startswith("tests/")
+                 and ("configure_spark_with_delta_pip" in p.read_text() or "spark.jars.packages" in p.read_text())]
+    assert offenders == [], f"runtime jar downloads in: {offenders}"
