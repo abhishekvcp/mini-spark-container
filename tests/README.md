@@ -26,6 +26,7 @@ A change may be merged into `main` only when:
 | `test_static_baseline.py` | Shell scripts parse | `bash -n` passes for every script, including `docker/build/*.sh` |
 | `test_static_baseline.py` | Shellcheck | no error-level findings in any script |
 | `test_static_baseline.py` | Notebooks valid | every tracked notebook is valid JSON, nbformat 4 |
+| `test_static_line_endings.py` | Unix line endings | `.gitattributes` sets `* text=auto eol=lf`; key scripts and configs resolve to `eol=lf`; no tracked file is committed with CRLF |
 | `test_static_dockerfile.py` | No remote ADD | the Dockerfile has no `ADD http(s)://` (those re-check Maven Central on every build) |
 | `test_static_dockerfile.py` | Pinned jar checksums | each of the 4 jars is listed for `fetch-jars.sh` in a cached `RUN` step with a pinned SHA-256, verified by `sha256sum -c` |
 | `test_static_dockerfile.py` | Fallback source | `fetch-jars.sh` tries Maven Central first, then Google's mirror of Maven Central |

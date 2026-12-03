@@ -1,0 +1,6 @@
+# Everything in this repo runs or is read inside Linux containers (shell scripts,
+# Dockerfile, spark-defaults.conf, compose files, Python), so keep Unix line
+# endings (LF) on every checkout, including Windows. Without this, Git on Windows
+# can convert files to CRLF and the scripts fail inside WSL2 / Docker.
+# text=auto: Git still detects binary files and leaves them untouched.
+* text=auto eol=lf
